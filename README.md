@@ -10,12 +10,6 @@
 
 ## Quickstart
 
-Install with WinGet on Windows:
-
-```powershell
-winget install XBOX.cli
-```
-
 Run the install script on macOS or Linux:
 
 ```bash
