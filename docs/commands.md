@@ -38,6 +38,7 @@ See [Experimental commands](cli-command-lifecycle.md).
 | [`info`](commands/info.md) | Show version and getting-started links. |
 | [`upgrade`](commands/upgrade.md) | Check for a newer CLI release and show manual update instructions. |
 | [`feedback`](commands/feedback.md) | Open a bug-report draft with CLI environment information. |
+| [`telemetry`](commands/telemetry.md) | Show or change the telemetry branch this CLI collects with. |
 | [`completion`](commands/completion.md) | Print a shell completion script. |
 | [`help`](commands/help.md) | Show help for any command. |
 

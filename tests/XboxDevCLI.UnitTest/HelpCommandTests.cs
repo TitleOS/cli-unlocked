@@ -449,6 +449,7 @@ public class HelpCommandTests
               sandbox
               seller
               store-listing
+              telemetry
               test-account
               upgrade
               xbl

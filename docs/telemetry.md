@@ -5,13 +5,25 @@ description: What anonymous product-usage telemetry the CLI collects, and how to
 
 # Telemetry
 
-The XBOX CLI collects limited, anonymous usage telemetry to help Microsoft understand which
-commands are used, how reliable they are, and how long they take. You can
-[turn it off](#opt-out). Telemetry never changes a command's output or exit code.
+The XBOX CLI can collect limited, anonymous usage telemetry to help Microsoft understand which
+commands are used, how reliable they are, and how long they take. It ships with the telemetry
+branch `removed`, which collects nothing; `xbox telemetry <branch>` selects a branch that
+collects, and you can also [turn it off](#opt-out). Telemetry never changes a command's output or
+exit code.
 
 Microsoft handles this data as described in the
 [Microsoft privacy statement](https://go.microsoft.com/fwlink/?LinkID=824704). The repository's
 [privacy notice](/PRIVACY.md) covers data collection by the software.
+
+## Telemetry branches
+
+The CLI's telemetry behavior is keyed to a branch, the same way your repository's branches carry
+telemetry implementations. The CLI ships with `removed` selected, so a new installation collects
+no telemetry. Run `xbox telemetry <branch>` to select a branch, or `xbox telemetry` to see the
+selection; see the [command reference](commands/telemetry.md).
+
+Selecting a branch makes the CLI collect as described below the next time you run it.
+`XBOX_TELEMETRY_OPTOUT` and `--disable-telemetry` turn telemetry off whatever the selection is.
 
 ## What is collected
 

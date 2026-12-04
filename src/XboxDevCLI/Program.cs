@@ -515,6 +515,7 @@ public class Program
         rootCommand.Subcommands.Add(InfoCommandFactory.Create());
         rootCommand.Subcommands.Add(UpgradeCommandFactory.Create());
         rootCommand.Subcommands.Add(FeedbackCommandFactory.Create());
+        rootCommand.Subcommands.Add(TelemetryCommandFactory.Create());
         rootCommand.Subcommands.Add(CompletionCommandFactory.Create());
         rootCommand.Subcommands.Add(
             (gameCommandFactory ?? GameCommandFactory.Create).Invoke()
@@ -692,6 +693,15 @@ public class Program
         }
 
         if (parseResult.GetFlag(DisableTelemetryOption))
+        {
+            overrides["Telemetry:Enabled"] = bool.FalseString;
+        }
+
+        // The telemetry branch selected with `xbox telemetry`, saved in the CLI state directory.
+        // Its default, 'removed', collects nothing; any other branch leaves the collection
+        // behavior of the build. The opt-out environment variable still wins later, in
+        // TelemetryOptions.
+        if (new TelemetryStateStore().Read() == TelemetryStateStore.DefaultBranch)
         {
             overrides["Telemetry:Enabled"] = bool.FalseString;
         }

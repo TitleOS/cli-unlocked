@@ -93,9 +93,11 @@ see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Data collection
 
-Official releases send limited, anonymous usage and reliability telemetry to Microsoft.
-They never collect command arguments, PlayFab payloads, title IDs, identities, tokens, or
-local paths. To opt out, set `XBOX_TELEMETRY_OPTOUT=1` or pass `--disable-telemetry`.
+Official releases can send limited, anonymous usage and reliability telemetry to Microsoft.
+They ship with telemetry removed, so they collect nothing until you select a telemetry branch
+with `xbox telemetry <branch>`. They never collect command arguments, PlayFab payloads, title
+IDs, identities, tokens, or local paths. To opt out, set `XBOX_TELEMETRY_OPTOUT=1` or pass
+`--disable-telemetry`.
 See [Telemetry](docs/telemetry.md), the
 [Microsoft privacy statement](https://go.microsoft.com/fwlink/?LinkID=824704), and
 [PRIVACY.md](PRIVACY.md).

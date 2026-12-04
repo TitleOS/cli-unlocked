@@ -64,6 +64,8 @@ public class CommandSafetyMetadataTests
             ["completion"] = (CommandSafety.ReadOnly, "Prints a shell completion script. Not a PlayFab command."),
             ["feedback"] = (CommandSafety.ReadOnly,
                 "Opens a local issue draft after consent and never submits it; not a PlayFab command."),
+            ["telemetry"] = (CommandSafety.LocalState,
+                "Writes the local telemetry selection; makes no PlayFab, gateway, or other network call."),
             ["game list"] = (CommandSafety.ReadOnly,
                 "Calls the XboxPartner gateway, not PlayFab; classified explicitly."),
             ["game get"] = (CommandSafety.ReadOnly,
