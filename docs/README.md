@@ -66,6 +66,7 @@ The command pages follow the command tree:
   - [`upgrade`](commands/upgrade.md): check for a newer release
   - [`feedback`](commands/feedback.md): open a bug-report draft with environment information
   - [`telemetry`](commands/telemetry.md): show or change the telemetry branch
+  - [`dev-links`](commands/dev-links.md): show or change the web links the CLI prints
   - [`completion`](commands/completion.md): shell completion scripts
   - [`help`](commands/help.md): help for any command
 

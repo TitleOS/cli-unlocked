@@ -376,6 +376,8 @@ internal sealed record CommandMetadata(
     IReadOnlyList<string>? LearnMore = null,
     string? SafetyDetails = null,
     TableView? Table = null,
-    CommandStage Stage = CommandStage.Stable,
+    // Every command in this build is marked Experimental: Help shows the marker and the
+    // contract warning for anything that doesn't explicitly declare itself Stable.
+    CommandStage Stage = CommandStage.Experimental,
     CommandPaging? Paging = null,
     TerminalView? Terminal = null);

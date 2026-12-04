@@ -516,6 +516,7 @@ public class Program
         rootCommand.Subcommands.Add(UpgradeCommandFactory.Create());
         rootCommand.Subcommands.Add(FeedbackCommandFactory.Create());
         rootCommand.Subcommands.Add(TelemetryCommandFactory.Create());
+        rootCommand.Subcommands.Add(DevLinksCommandFactory.Create());
         rootCommand.Subcommands.Add(CompletionCommandFactory.Create());
         rootCommand.Subcommands.Add(
             (gameCommandFactory ?? GameCommandFactory.Create).Invoke()

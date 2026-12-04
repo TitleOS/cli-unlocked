@@ -11,11 +11,12 @@ namespace XboxDevCLI.UnitTest;
 public class CommandLifecycleTests
 {
     [Fact]
-    public void Metadata_DefaultsToNormalCompatibility()
+    public void Metadata_DefaultsToExperimentalCompatibility()
     {
-        Assert.Equal(CommandStage.Stable, new CommandMetadata().Stage);
+        // Every command in this build is marked Experimental unless it explicitly declares Stable.
+        Assert.Equal(CommandStage.Experimental, new CommandMetadata().Stage);
         var command = new Command("example");
-        Assert.Equal(CommandStage.Stable, CommandMetadataRegistry.GetMetadata(command).Stage);
+        Assert.Equal(CommandStage.Experimental, CommandMetadataRegistry.GetMetadata(command).Stage);
     }
 
     [Theory]
@@ -26,7 +27,9 @@ public class CommandLifecycleTests
         var metadata = new CommandMetadata(
             Stage: experimental ? CommandStage.Experimental : CommandStage.Stable,
             Output: "Example JSON result.");
+        // The root gets the same stage so the root help's own listing matches the command under it.
         var root = new RootCommand();
+        root.WithMetadata(new CommandMetadata(Stage: metadata.Stage));
         var command = new Command("game", "Example command").WithMetadata(metadata);
         command.Aliases.Add("example");
         command.SetAction(result =>
@@ -54,7 +57,11 @@ public class CommandLifecycleTests
 
         using var help = new StringWriter();
         CommandHelpWriter.WriteRoot(help, root, "xbox");
-        Assert.Equal(experimental, help.ToString().Contains("[Experimental]", StringComparison.Ordinal));
+        // The root help also lists the built-in help command, which is Experimental like
+        // everything else in this build; assert the example command's own row.
+        var gameRow = help.ToString().Split(Environment.NewLine)
+            .Single(line => line.TrimStart().StartsWith("game:", StringComparison.Ordinal));
+        Assert.Equal(experimental, gameRow.EndsWith("[Experimental]", StringComparison.Ordinal));
         Assert.DoesNotContain("[Stable]", help.ToString());
         string? expectedHelp = null;
         foreach (var args in new[] { new[] { "game", "--help" }, new[] { "example", "--help" },
@@ -79,16 +86,16 @@ public class CommandLifecycleTests
     }
 
     [Fact]
-    public void Help_LabelsExperimentalCommandsAndDescendants()
+    public void Help_LabelsCommandsExperimentalUnlessStable()
     {
         var root = new RootCommand();
         var group = new Command("group", "Structural group");
         var parent = new Command("parent", "Executable group")
-            .WithMetadata(new CommandMetadata(Stage: CommandStage.Experimental));
+            .WithMetadata(new CommandMetadata(Stage: CommandStage.Stable));
         parent.SetAction(_ => { });
-        var child = new Command("child", "Inherited Experimental child");
+        var child = new Command("child", "Defaults to Experimental");
         child.SetAction(_ => { });
-        var experimental = new Command("experimental", "Experimental child")
+        var experimental = new Command("experimental", "Explicitly Experimental child")
             .WithMetadata(new CommandMetadata(Stage: CommandStage.Experimental));
         experimental.SetAction(_ => { });
         parent.Subcommands.Add(child);
@@ -102,12 +109,15 @@ public class CommandLifecycleTests
             using var writer = new StringWriter();
             CommandHelpWriter.Write(writer, root, command, "xbox", width: 200);
             var output = writer.ToString();
-            Assert.Equal(command == parent || command == child || command == experimental,
+            // Every command without an explicit Stable metadata is Experimental, and a Stable
+            // command under an Experimental ancestor inherits the label. The root help lists
+            // commands but writes no section of its own.
+            Assert.Equal(command != root,
                 output.Contains("EXPERIMENTAL" + Environment.NewLine, StringComparison.Ordinal));
             if (command == group)
             {
                 Assert.Contains("Executable group [Experimental]", output);
-                Assert.Contains("Experimental child [Experimental]", output);
+                Assert.Contains("Explicitly Experimental child [Experimental]", output);
             }
             Assert.DoesNotContain("[Stable]", output);
         }
@@ -142,44 +152,40 @@ public class CommandLifecycleTests
             Assert.True(CommandPath.TryResolve(root, path, out var command, out _, out _));
             using var output = new StringWriter();
             CommandHelpWriter.Write(output, root, command, "xbox");
-            Assert.DoesNotContain("EXPERIMENTAL" + Environment.NewLine, output.ToString());
+            // Every command in this build is Experimental, so the rest of the surface is labeled too.
+            Assert.Contains("EXPERIMENTAL" + Environment.NewLine, output.ToString());
         }
     }
 
     [Fact]
-    public void PlayFabRegistration_LabelsOnlyTheThinApiFamiliesExperimental()
+    public void PlayFabRegistration_LabelsEveryFamilyExperimental()
     {
         var root = Program.BuildRootCommand();
         var playFab = root.Subcommands.Single(command => command.Name == "playfab");
-        Assert.Equal(CommandStage.Stable, CommandMetadataRegistry.GetMetadata(playFab).Stage);
-
-        var experimental = playFab.Subcommands
-            .Where(family => CommandMetadataRegistry.GetMetadata(family).Stage == CommandStage.Experimental)
-            .Select(family => family.Name)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        Assert.Equal(
-            ["cloudscript", "experiment", "group", "mps",             "player", "privacy", "service-principal"],
-            experimental);
+        // Every command in this build is Experimental, so the surface and all its families are.
+        Assert.Equal(CommandStage.Experimental, CommandMetadataRegistry.GetMetadata(playFab).Stage);
+        Assert.All(playFab.Subcommands, family =>
+            Assert.Equal(CommandStage.Experimental, CommandMetadataRegistry.GetMetadata(family).Stage));
 
         using var playFabHelp = new StringWriter();
         CommandHelpWriter.Write(playFabHelp, root, playFab, "xbox", width: 400);
-        Assert.DoesNotContain("EXPERIMENTAL" + Environment.NewLine, playFabHelp.ToString());
+        Assert.Contains("EXPERIMENTAL" + Environment.NewLine, playFabHelp.ToString());
 
         foreach (var family in playFab.Subcommands)
         {
-            var isExperimental = experimental.Contains(family.Name);
             var familyRow = playFabHelp.ToString().Split(Environment.NewLine)
                 .Single(line => line.TrimStart().StartsWith(family.Name + ":", StringComparison.Ordinal));
-            Assert.Equal(isExperimental, familyRow.EndsWith("[Experimental]", StringComparison.Ordinal));
+            Assert.True(
+                familyRow.EndsWith("[Experimental]", StringComparison.Ordinal),
+                $"Help row for '{family.Name}' should be labeled Experimental.");
 
             foreach (var command in SelfAndDescendants(family))
             {
                 using var output = new StringWriter();
                 CommandHelpWriter.Write(output, root, command, "xbox", width: 400);
                 Assert.True(
-                    isExperimental == output.ToString().Contains("EXPERIMENTAL" + Environment.NewLine, StringComparison.Ordinal),
-                    $"Help for '{command.Name}' under '{family.Name}' should{(isExperimental ? "" : " not")} be labeled Experimental.");
+                    output.ToString().Contains("EXPERIMENTAL" + Environment.NewLine, StringComparison.Ordinal),
+                    $"Help for '{command.Name}' under '{family.Name}' should be labeled Experimental.");
             }
         }
     }

@@ -438,6 +438,7 @@ public class HelpCommandTests
               auth
               completion
               context
+              dev-links
               feedback
               game
               help

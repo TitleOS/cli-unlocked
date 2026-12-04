@@ -7,36 +7,71 @@ namespace XboxDevCLI;
 /// The web addresses the CLI prints or opens.
 /// </summary>
 /// <remarks>
-/// Released builds use <see cref="Release"/>. A build can link somewhere else instead by
-/// supplying a <c>Development</c> set and defining <c>XBOX_DEVELOPMENT_LINKS</c>; see
-/// <c>XboxDevCLI.csproj</c>.
+/// Which set is active is chosen at run time from the selection <c>xbox dev-links</c> persists:
+/// <see cref="Release"/> by default, or the <c>Development</c> set in builds that supply a
+/// <c>Development</c> class and define <c>XBOX_DEVELOPMENT_LINKS</c>; see <c>XboxDevCLI.csproj</c>.
+/// A build without a <c>Development</c> class always uses <see cref="Release"/>, whatever is
+/// selected.
 /// </remarks>
 internal static partial class ProjectLinks
 {
+    private static readonly LinkSet ReleaseSet = new(
+        Release.Home,
+        Release.Documentation,
+        Release.TelemetryPolicy,
+        Release.NewIssue,
+        Release.Releases,
+        Release.InstallationGuide,
+        Release.ReleaseTags,
+        Release.LatestReleaseApi);
+
 #if XBOX_DEVELOPMENT_LINKS
-    internal const string Home = Development.Home;
-    internal const string Documentation = Development.Documentation;
-    internal const string TelemetryPolicy = Development.TelemetryPolicy;
-    internal const string NewIssue = Development.NewIssue;
-    internal const string Releases = Development.Releases;
-    internal const string InstallationGuide = Development.InstallationGuide;
-    internal const string ReleaseTags = Development.ReleaseTags;
-    internal const string LatestReleaseApi = Development.LatestReleaseApi;
-#else
-    internal const string Home = Release.Home;
-    internal const string Documentation = Release.Documentation;
-    internal const string TelemetryPolicy = Release.TelemetryPolicy;
-    internal const string NewIssue = Release.NewIssue;
-    internal const string Releases = Release.Releases;
-    internal const string InstallationGuide = Release.InstallationGuide;
-    internal const string ReleaseTags = Release.ReleaseTags;
-    internal const string LatestReleaseApi = Release.LatestReleaseApi;
+    private static readonly LinkSet DevelopmentSet = new(
+        Development.Home,
+        Development.Documentation,
+        Development.TelemetryPolicy,
+        Development.NewIssue,
+        Development.Releases,
+        Development.InstallationGuide,
+        Development.ReleaseTags,
+        Development.LatestReleaseApi);
 #endif
 
-    /// <summary>
-    /// The links in released builds. Most are go.xbox links, so their targets can change without
-    /// a new release.
-    /// </summary>
+    internal static string Home => Active.Home;
+    internal static string Documentation => Active.Documentation;
+    internal static string TelemetryPolicy => Active.TelemetryPolicy;
+    internal static string NewIssue => Active.NewIssue;
+    internal static string Releases => Active.Releases;
+    internal static string InstallationGuide => Active.InstallationGuide;
+    internal static string ReleaseTags => Active.ReleaseTags;
+    internal static string LatestReleaseApi => Active.LatestReleaseApi;
+
+    /// <summary>Whether this build compiled in a <c>Development</c> set that a selection can switch to.</summary>
+    internal static bool DevelopmentSetAvailable =>
+#if XBOX_DEVELOPMENT_LINKS
+        true;
+#else
+        false;
+#endif
+
+    private static LinkSet Active
+    {
+        get
+        {
+#if XBOX_DEVELOPMENT_LINKS
+            // The build's default is the Development set; a persisted selection can switch back.
+            return new ProjectLinksModeStore().Read() == ProjectLinksModeStore.ReleaseMode
+                ? ReleaseSet
+                : DevelopmentSet;
+#else
+            // No Development set is compiled in, so whatever is selected, Release is all there is.
+            return ReleaseSet;
+#endif
+        }
+    }
+
+    /// <summary>The links in released builds. Most are go.xbox links, so their targets can change without
+    /// a new release.</summary>
     internal static class Release
     {
         internal const string Home = "https://go.xbox/cli";
@@ -64,4 +99,15 @@ internal static partial class ProjectLinks
         internal const string LatestReleaseApi =
             "https://api.github.com/repos/xbox/cli/releases/latest";
     }
+
+    /// <summary>One set of links, so the active set is picked in one place.</summary>
+    private sealed record LinkSet(
+        string Home,
+        string Documentation,
+        string TelemetryPolicy,
+        string NewIssue,
+        string Releases,
+        string InstallationGuide,
+        string ReleaseTags,
+        string LatestReleaseApi);
 }

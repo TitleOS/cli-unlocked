@@ -868,19 +868,20 @@ public class PlaytestCommandTests
     }
 
     [Theory]
-    [InlineData("list", nameof(CommandStage.Stable))]
-    [InlineData("get", nameof(CommandStage.Stable))]
-    [InlineData("diff", nameof(CommandStage.Stable))]
-    [InlineData("create", nameof(CommandStage.Experimental))]
-    [InlineData("update", nameof(CommandStage.Experimental))]
-    [InlineData("publish", nameof(CommandStage.Experimental))]
-    [InlineData("delete", nameof(CommandStage.Experimental))]
-    public void Stage_MarksOnlyTheWritesExperimental(string verb, string stage)
+    [InlineData("list")]
+    [InlineData("get")]
+    [InlineData("diff")]
+    [InlineData("create")]
+    [InlineData("update")]
+    [InlineData("publish")]
+    [InlineData("delete")]
+    public void Stage_MarksEveryPlaytestVerbExperimental(string verb)
     {
         var playtest = Program.BuildRootCommand().Subcommands.Single(command => command.Name == "playtest");
         var command = playtest.Subcommands.Single(command => command.Name == verb);
 
-        Assert.Equal(stage, CommandMetadataRegistry.GetMetadata(command).Stage.ToString());
+        // Every command in this build is marked Experimental.
+        Assert.Equal(CommandStage.Experimental, CommandMetadataRegistry.GetMetadata(command).Stage);
     }
 
     [Theory]
