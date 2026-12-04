@@ -1,0 +1,56 @@
+# Keeps every branch other than main up to date with main by opening a
+# pull request that merges main into the branch whenever main advances.
+# A branch that is already current, or that already has an open PR from
+# main, is left alone.
+
+name: Sync main into branches
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: sync-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open PRs merging main into stale branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          branches="$(gh api "repos/${REPO}/branches?per_page=100" --paginate --jq '.[].name')"
+
+          for branch in ${branches}; do
+            if [ "${branch}" = "main" ]; then
+              continue
+            fi
+
+            behind="$(gh api "repos/${REPO}/compare/main...${branch}" --jq '.behind_by' 2>/dev/null || echo 0)"
+            if [ "${behind}" = "0" ]; then
+              continue
+            fi
+
+            open="$(gh pr list --base "${branch}" --head main --state open --json number --jq 'length')"
+            if [ "${open}" != "0" ]; then
+              continue
+            fi
+
+            gh pr create \
+              --base "${branch}" \
+              --head main \
+              --title "Merge main into ${branch}" \
+              --body "Automated pull request to merge the latest changes on \`main\` into \`${branch}\`."
+          done

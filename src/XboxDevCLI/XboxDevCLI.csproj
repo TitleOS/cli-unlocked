@@ -1,0 +1,111 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>$(CliCommandName)</AssemblyName>
+    <AssemblyTitle>$(CliProductName)</AssemblyTitle>
+    <Product>$(CliProductName)</Product>
+    <PackageId>$(CliProductName)</PackageId>
+    <RootNamespace>XboxDevCLI</RootNamespace>
+    <Version>0.6.0</Version>
+    <!-- Generated so the compiler checks doc comments, such as their crefs. Nothing reads it at
+         runtime, so it isn't published. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <!-- Lets the CLI start on Linux systems without ICU (libicu). It needs no culture data. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- Release builds embed symbols in the executable: no loose .pdb ships, and stack traces keep line numbers. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Monitor.OpenTelemetry.Exporter" Version="1.10.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.92.0" />
+    <PackageReference Include="NuGet.Versioning" Version="7.0.0" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
+    <PackageReference Include="System.CommandLine" Version="2.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\xbox-logo.txt" />
+    <!-- The built-in settings. The CLI reads no settings file, so it runs from a symlink, a
+         package manager's shim, or a lone copy of the executable. -->
+    <EmbeddedResource Include="Resources\defaults.json" />
+    <!-- Printed by 'xbox completion <shell>'. -->
+    <EmbeddedResource Include="Resources\Completion\*" />
+    <!-- The feature each XBOX services configuration document configures, for config status. -->
+    <EmbeddedResource Include="Resources\xbl-feature-names.json" />
+    <!-- The agent skill the skill option prints. -->
+    <EmbeddedResource Include="Resources\SKILL.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="XboxDevCLI.UnitTest" />
+    <InternalsVisibleTo Include="XboxDevCLI.FuzzTest" />
+  </ItemGroup>
+
+  <!-- ProjectLinks.cs holds the links released builds use. A build that has
+       ProjectLinks.Development.cs uses its links instead, unless UseDevelopmentLinks=false. -->
+  <PropertyGroup>
+    <UseDevelopmentLinks Condition="'$(UseDevelopmentLinks)' == ''">$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)ProjectLinks.Development.cs'))</UseDevelopmentLinks>
+    <DefineConstants Condition="'$(UseDevelopmentLinks)' == 'true'">$(DefineConstants);XBOX_DEVELOPMENT_LINKS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseDevelopmentLinks)' != 'true'">
+    <Compile Remove="ProjectLinks.Development.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(XBOXDEVCLI_TELEMETRY_CONNECTION_STRING)' != ''">
+    <AssemblyMetadata
+      Include="XboxDevCLI.TelemetryConnectionString"
+      Value="$(XBOXDEVCLI_TELEMETRY_CONNECTION_STRING)" />
+  </ItemGroup>
+
+  <!-- Publishing puts the license and the third-party notices beside the executable. A
+       self-contained publish also bundles the .NET runtime, which includes code from other
+       projects whose licenses require their notices to ship with it, so it appends the notices
+       from the runtime pack it bundles to NOTICE.md, matching the runtime's version. -->
+  <Target Name="PublishLicenseAndNotices" AfterTargets="ComputeResolvedFilesToPublishList">
+    <PropertyGroup>
+      <_RepositoryRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</_RepositoryRoot>
+      <_PublishedNotice>$(IntermediateOutputPath)NOTICE.md</_PublishedNotice>
+      <!-- Escaped, so MSBuild passes the text through unchanged and doesn't split it at semicolons. -->
+      <_NoticeText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(_RepositoryRoot)NOTICE.md').Replace('%0D', '').TrimEnd())))</_NoticeText>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(SelfContained)' == 'true'">
+      <_RuntimeNotices Include="@(ResolvedRuntimePack->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')"
+                       Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <PropertyGroup Condition="'$(SelfContained)' == 'true'">
+      <_RuntimeNoticesFile>@(_RuntimeNotices)</_RuntimeNoticesFile>
+    </PropertyGroup>
+    <Error Condition="'$(SelfContained)' == 'true' And ('$(_RuntimeNoticesFile)' == '' Or !Exists('$(_RuntimeNoticesFile)'))"
+           Text="The .NET runtime's third-party notices weren't found in its runtime pack ('$(_RuntimeNoticesFile)'). A self-contained publish must ship them." />
+    <PropertyGroup Condition="'$(SelfContained)' == 'true'">
+      <_RuntimeNoticesText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(_RuntimeNoticesFile)').Replace('%0D', '').TrimEnd())))</_RuntimeNoticesText>
+      <_NoticeText>$(_NoticeText)%0A%0A## .NET runtime third-party notices%0A%0AThe .NET runtime bundled in this release includes the following notices:%0A%0A```text%0A$(_RuntimeNoticesText)%0A```</_NoticeText>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(_PublishedNotice)" Lines="$(_NoticeText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_PublishedNotice)" />
+      <ResolvedFileToPublish Include="$(_RepositoryRoot)LICENSE" RelativePath="LICENSE" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="$(_PublishedNotice)" RelativePath="NOTICE.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
+</Project>

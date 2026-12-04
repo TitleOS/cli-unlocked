@@ -1,0 +1,45 @@
+{
+  "specSource": {
+    "type": "github",
+    "repo": "PlayFab/API_Specs",
+    "branch": "d7b792ce6e9a2f063f395ab95d54328e6533bffc",
+    "path": "Swagger/PlayFab",
+    "overlayPath": "specs"
+  },
+  "output": {
+    "directory": "../../src/XboxDevCLI/PlayFab/Generated",
+    "namespace": "XboxDevCLI.PlayFab.Generated"
+  },
+  "include": [
+    "Admin",
+    "Economy",
+    "Multiplayer",
+    "Groups",
+    "Leaderboards",
+    "Addon",
+    "Progression",
+    "Events",
+    "CloudScript",
+    "Experimentation",
+    "Profiles",
+    "Data",
+    "Insights",
+    "State",
+    "Authentication",
+    "Sweepstakes",
+    "Localization",
+    "Studio"
+  ],
+  "exclude": {
+    "groups": [
+      "Client",
+      "Server",
+      "Matchmaker"
+    ],
+    "apis": {}
+  },
+  "preferences": {
+    "nullableReferenceTypes": true,
+    "generateXmlDocs": true
+  }
+}
